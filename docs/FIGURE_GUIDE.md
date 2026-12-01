@@ -4,7 +4,7 @@ Every figure in the report has a box with the same explanation. This file collec
 
 ## Design coverage (`design_coverage`)
 
-**What it shows.** Every dose level of every group on every plate, drawn as a tile. Each panel is one plate. Rows are groups (chemicals or treatments). Left to right is the dose level, from lowest to highest.
+**What it shows.** Every dose level of every group on every plate, drawn as a tile. Each panel is one plate, and the panels are stacked from top to bottom (P1, P2, P3, ...). Rows are groups (chemicals or treatments). Left to right is the dose level, from lowest to highest.
 
 **Axes and colours.** Horizontal: dose level of that group (1 = lowest). Vertical: group. Panel: plate.
 
@@ -20,11 +20,11 @@ Every figure in the report has a box with the same explanation. This file collec
 
 ## Missing metadata and zero-count genes (`missingness`)
 
-**What it shows.** Left, the share of libraries with a missing value in each metadata field. Right, the share of genes with a zero count in each library, plotted by plate, with controls coloured differently.
+**What it shows.** Top, the share of libraries with a missing value in each metadata field. Bottom, the share of genes with a zero count in each library, plotted by plate, with controls coloured differently.
 
-**Axes and colours.** Left: field name (vertical), fraction missing (horizontal; 0 means complete). Right: plate (horizontal), fraction of genes with zero counts (vertical).
+**Axes and colours.** Top: field name (vertical), fraction missing (horizontal; 0 means complete). Bottom: plate (horizontal), fraction of genes with zero counts (vertical).
 
-**How to read it.** Bars at zero are good. Points high on the right panel are libraries where many genes were not detected, which usually means low depth or poor quality.
+**How to read it.** Bars at zero are good. Points high in the bottom panel are libraries where many genes were not detected, which usually means low depth or poor quality.
 
 **What to look for.** Any field with missing values. Libraries far above the others. A plate whose points sit higher than the rest. Controls that sit apart from treated libraries.
 

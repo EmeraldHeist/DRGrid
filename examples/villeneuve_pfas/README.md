@@ -65,9 +65,13 @@ Each figure below is in the report with a "how to read this" box.
 
 *Left: how similar each pair of chemicals' control-to-treated steps are; squares along the diagonal are chemicals that share controls. Right: the same for treated-only gradients, where those squares disappear: the similarity was in the controls, not the chemicals.*
 
-<p align="center"><img src="figures/design_coverage.png" width="48%" alt="Design coverage map"> <img src="figures/calibration.png" width="48%" alt="Calibration of the status rule by simulation"></p>
+<p align="center"><img src="figures/design_coverage.png" width="55%" alt="Design coverage map, one panel per plate, stacked"></p>
 
-*Left: which dose levels exist on which plate (red: no library). Right: how often the status rule called a pass in simulated experiments with no effect and with planted effects.*
+*Which dose levels exist on which plate, one panel per plate stacked top to bottom (red: no library).*
+
+<p align="center"><img src="figures/calibration.png" width="80%" alt="Calibration of the status rule by simulation"></p>
+
+*How often the status rule called a pass in simulated experiments with no effect and with planted effects.*
 
 ## What this example teaches about using DRGrid
 1. Run the **checks** first. Here they already showed shared controls, a solvent confounded with two chemicals, controls in one well row, and a count scale about twice the reference.

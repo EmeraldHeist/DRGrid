@@ -23,11 +23,16 @@
 You give DRGrid three files (a count matrix, a table describing each library, and a list of gene sets). It returns tables, figures and **one HTML report in which every figure comes with a plain-language box explaining how to read it, what to look for, and what *not* to conclude**. DRGrid never decides for you: it prints flags (OK, REVIEW, STOP) and the rule behind each.
 
 <p align="center">
-  <img src="docs/images/null_histograms.png" alt="For each chemical and lane, a histogram of how many gene sets respond when doses are shuffled, with the real count as a red line" width="49%">
-  <img src="docs/images/design_coverage.png" alt="Design coverage: tiles for each chemical, plate and dose level; red tiles are missing libraries" width="49%">
+  <img src="docs/images/null_histograms.png" alt="For each chemical and lane, a histogram of how many gene sets respond when doses are shuffled, with the real count as a red line" width="760">
 </p>
 
-*Left: the real count (red line) against the shuffle null (grey), per chemical and lane. A red line far to the right of the grey is a response that chance does not explain. Right: the design map; red tiles are dose levels with no library, which weakens a comparison before any statistics are run.*
+*The real count (red line) against the shuffle null (grey), per chemical and lane. A red line far to the right of the grey is a response that chance does not explain.*
+
+<p align="center">
+  <img src="docs/images/design_coverage.png" alt="Design coverage: one panel per plate, stacked; tiles for each chemical and dose level; red tiles are missing libraries" width="560">
+</p>
+
+*The design map, one panel per plate stacked top to bottom: each tile is a dose level of a chemical on that plate. Red tiles are dose levels with no library, which weakens a comparison before any statistics are run.*
 
 ## Try it in three minutes (no data needed)
 

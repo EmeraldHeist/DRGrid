@@ -30,8 +30,8 @@ drg_run <- function(config_path, stage = "all", root = getwd()) {
   for (nm in names(vr$tables)) W(vr$tables[[nm]], paste0("variation_", nm))
   flags <- drg_bind_flags(miss$flags, cnt$flags, des$flags, vr$flags)
   W(flags, "flags"); R$flags <- flags; R$miss <- miss; R$cnt <- cnt; R$des <- des; R$var <- vr
-  drg_save_plot(drg_plot_design(miss$tables$design_cells), file.path(fdir, "design_coverage"), "Each tile is one dose level of one group on one plate. Green: one library. Red: empty. Amber: two or more.", 11, 5)
-  drg_save_plot(drg_plot_missing(miss$tables$metadata_missing, miss$tables$library_zero_fraction), file.path(fdir, "missingness"), "Left: how much of each metadata field is missing. Right: how many genes have zero counts in each library.", 10, 4)
+  drg_save_plot(drg_plot_design(miss$tables$design_cells), file.path(fdir, "design_coverage"), "Each tile is one dose level of one group on one plate; the plates are stacked from top to bottom. Green: one library. Red: empty. Amber: two or more.", 8, 12)
+  drg_save_plot(drg_plot_missing(miss$tables$metadata_missing, miss$tables$library_zero_fraction), file.path(fdir, "missingness"), "Top: how much of each metadata field is missing. Bottom: how many genes have zero counts in each library.", 8, 7)
   if (!is.null(cnt$tables$libraries)) drg_save_plot(drg_plot_counts(cnt$tables$libraries), file.path(fdir, "count_audit"), "Depth by group; assigned counts against raw reads (red line: equal); matrix total against the reference counts.", 14, 4.5)
   drg_save_plot(drg_plot_pca(vr$tables$pc_scores, vr$tables$pc_r2), file.path(fdir, "variation_pca"), "PCA of all libraries coloured by plate, and the share of each of the first components explained by plate, group, vehicle and control status.", 11, 4.5)
   drg_log("flags: ", sum(flags$status == "OK"), " OK, ", sum(flags$status == "REVIEW"), " REVIEW, ", sum(flags$status == "STOP"), " STOP")

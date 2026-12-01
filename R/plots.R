@@ -5,7 +5,7 @@ drg_plot_design <- function(cells) {
   cells <- data.table::copy(cells)
   cells[, dose_rank := match(dose, sort(unique(dose))), by = group]
   ggplot2::ggplot(cells, ggplot2::aes(factor(dose_rank), group, fill = factor(pmin(N, 2L)))) +
-    ggplot2::geom_tile(colour = "white") + ggplot2::facet_wrap(~plate, nrow = 1) +
+    ggplot2::geom_tile(colour = "white") + ggplot2::facet_wrap(~plate, ncol = 1) +
     ggplot2::scale_fill_manual(values = c(`0` = "#b3261e", `1` = "#cfe3d6", `2` = "#c98a00"), labels = c("empty", "1 library", "2 or more"), name = "libraries") +
     ggplot2::labs(x = "dose level (low to high)", y = NULL, title = "Design coverage: one library per dose per plate expected") + drg_theme()
 }
@@ -16,7 +16,7 @@ drg_plot_missing <- function(miss, lib) {
     ggplot2::labs(x = NULL, y = "fraction of libraries missing", title = "Missing metadata") + drg_theme()
   p2 <- ggplot2::ggplot(lib, ggplot2::aes(plate, zero_fraction, colour = is_control)) + ggplot2::geom_jitter(width = 0.15, height = 0, alpha = 0.7) +
     ggplot2::labs(x = "plate", y = "fraction of genes with zero count", title = "Zero fraction per library", colour = "control") + drg_theme()
-  patchwork::wrap_plots(p1, p2, nrow = 1)
+  patchwork::wrap_plots(p1, p2, ncol = 1)
 }
 
 drg_plot_counts <- function(lib) {

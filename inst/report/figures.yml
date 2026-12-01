@@ -2,7 +2,7 @@
 # Fields: title, shows, axes, read, look_for, not_conclude, if_you_see
 design_coverage:
   title: "Design coverage"
-  shows: "Every dose level of every group on every plate, drawn as a tile. Each panel is one plate. Rows are groups (chemicals or treatments). Left to right is the dose level, from lowest to highest."
+  shows: "Every dose level of every group on every plate, drawn as a tile. Each panel is one plate, and the panels are stacked from top to bottom (P1, P2, P3, ...). Rows are groups (chemicals or treatments). Left to right is the dose level, from lowest to highest."
   axes: "Horizontal: dose level of that group (1 = lowest). Vertical: group. Panel: plate."
   read: "A green tile means one library was sequenced at that dose on that plate, which is what the design intends. A red tile means no library there. An amber tile means two or more. A blank space (no tile) means that group has fewer dose levels than the others."
   look_for: "Red tiles, especially the highest or lowest dose (they shorten the dose range). A group with many red tiles on one plate. Groups with fewer dose levels."
@@ -11,9 +11,9 @@ design_coverage:
   confounders: "Dose and plate become confounded when a dose is missing on one plate. Losing the top dose to mortality or library failure shortens the dose range and can bias a gradient toward the doses that survived. One library per dose per plate means no replicate to measure pure noise."
 missingness:
   title: "Missing metadata and zero-count genes"
-  shows: "Left, the share of libraries with a missing value in each metadata field. Right, the share of genes with a zero count in each library, plotted by plate, with controls coloured differently."
-  axes: "Left: field name (vertical), fraction missing (horizontal; 0 means complete). Right: plate (horizontal), fraction of genes with zero counts (vertical)."
-  read: "Bars at zero are good. Points high on the right panel are libraries where many genes were not detected, which usually means low depth or poor quality."
+  shows: "Top, the share of libraries with a missing value in each metadata field. Bottom, the share of genes with a zero count in each library, plotted by plate, with controls coloured differently."
+  axes: "Top: field name (vertical), fraction missing (horizontal; 0 means complete). Bottom: plate (horizontal), fraction of genes with zero counts (vertical)."
+  read: "Bars at zero are good. Points high in the bottom panel are libraries where many genes were not detected, which usually means low depth or poor quality."
   look_for: "Any field with missing values. Libraries far above the others. A plate whose points sit higher than the rest. Controls that sit apart from treated libraries."
   not_conclude: "A high zero fraction is not automatically a bad library. Compare it with the library's depth in the count audit first. A shift between plates is a prompt to look, not proof of a batch effect."
   if_you_see: "Missing dose, plate or block is a STOP: the models cannot run. A plate shift in zeros means plate must stay in the model (it always does here) and plate-stability checks matter more."
