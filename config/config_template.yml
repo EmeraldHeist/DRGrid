@@ -1,0 +1,50 @@
+# DRGrid configuration template.
+# 1. Copy this file (or run:  Rscript run_drgrid.R init my_project ), 2. set the three input paths and your column names,
+# 3. run:  Rscript run_drgrid.R <this file> checks   (fast audits), then  ... all   (full grid and HTML report).
+# Every setting is explained in docs/CONFIG_REFERENCE.md. Paths are relative to this file.
+
+project:
+  name: my_experiment            # the run folder is <output_dir>/<name>_<date>
+  output_dir: runs
+  seed_base: 12345               # shuffle number k uses seed seed_base + k, so a run can be repeated exactly
+  notes: "What this run is for (free text, copied into the report)."
+
+input:
+  counts: data/counts.tsv        # genes x libraries; first column = gene id; integer counts
+  counts_format: tsv             # tsv | rds
+  value_type: counts             # counts | log  (use log for already-normalised data; count checks and count-scale lanes are then skipped)
+  metadata: data/metadata.tsv    # one row per library
+  gene_sets: data/gene_sets.gmt  # gene sets: .gmt file or an .rds named list of gene ids
+  gene_sets_format: gmt          # gmt | rds
+  control_label: CONTROL         # the value in the group column that marks control libraries
+  # Left side = DRGrid's name, right side = the column name in YOUR metadata file. Optional columns can be removed.
+  columns: {library: library, group: group, dose: dose, plate: plate, is_control: is_control, block: block, vehicle: vehicle, well: well, raw_reads: raw_reads, reference_total: reference_total}
+
+# A lane is one defensible way to process the same data. The more lanes, the better you can tell a robust result from a lane-dependent one.
+lanes:
+  - {name: A_vst,            scope: pooled,    count_scale: 1,   filter: pooled_count, filter_before_norm: true,  norm: deseq2_vst}    # filter low counts, then DESeq2 variance-stabilising transform
+  - {name: B_halved_vst,     scope: pooled,    count_scale: 0.5, filter: pooled_count, filter_before_norm: true,  norm: deseq2_vst}    # same, counts halved (tests sensitivity to count scale)
+  - {name: C_tmm,            scope: pooled,    count_scale: 1,   filter: none,         norm: tmm_logcpm}                              # TMM normalisation, log2(CPM + 1)
+  - {name: D_tmm_halved,     scope: pooled,    count_scale: 0.5, filter: pooled_count, filter_before_norm: false, norm: tmm_logcpm}
+  - {name: E_per_group,      scope: per_group, count_scale: 1}                                                                         # each group processed on its own libraries only
+
+nulls:
+  engine: fast                   # fast (same result as the exact limma fit, several times quicker) | limma (exact reference)
+  adaptive: true                 # stop shuffling early when the answer is clearly pass, borderline or fail
+  B_min: 100
+  B_max: 1000
+  block_size: 100
+  ci_level: 0.99
+  groups: all                    # all, or a list of group names
+  treated_only: true             # also test the gradient among treated libraries alone (controls excluded)
+
+tests:
+  global_stat: true
+  step_check: true
+
+report:
+  title: "DRGrid robustness report"
+  render: true
+
+run:
+  cores: 2

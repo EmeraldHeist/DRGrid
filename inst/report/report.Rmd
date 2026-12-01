@@ -1,0 +1,369 @@
+---
+title: "drgrid robustness report"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    self_contained: true
+    theme: flatly
+params:
+  run_dir: "."
+  guide: "figures.yml"
+  examples: ""
+  confounders: "confounders.yml"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, results = "asis")
+library(data.table); library(knitr)
+R <- readRDS(file.path(params$run_dir, "results.rds"))
+GUIDE <- yaml::read_yaml(params$guide)
+EXAMPLES <- if (nzchar(params$examples) && file.exists(params$examples)) yaml::read_yaml(params$examples) else list()
+CONF <- if (file.exists(params$confounders)) yaml::read_yaml(params$confounders) else list()
+run_note <- function(name) {
+  tryCatch({
+    refl <- levels(R$nulls$lane)[1]
+    switch(name,
+      design_coverage = { cs <- R$miss$tables$design_cell_summary; paste0("In this run: ", sum(cs$fully_balanced), " of ", nrow(cs), " groups are fully balanced; ", sum(cs$empty_cells), " tile(s) are empty, in ", sum(cs$empty_cells > 0), " group(s)", if (any(cs$empty_cells > 0)) paste0(" (", paste(cs[empty_cells > 0, group], collapse = ", "), ")") else "", ".") },
+      missingness = { m <- R$miss$tables$metadata_missing[n_missing > 0]; z <- R$miss$tables$library_zero_fraction; paste0("In this run: ", if (nrow(m)) paste0("fields with missing values: ", paste0(m$field, " (", m$n_missing, ")", collapse = ", "), ". ") else "no required metadata is missing. ", "Median zero fraction per library: ", round(100 * median(z$zero_fraction), 1), "%.") },
+      count_audit = paste0("In this run: ", sub("[. ]*$", ". ", R$flags[check == "assigned counts versus raw reads", detail]), sub("[. ]*$", ".", R$flags[check == "scale versus reference counts", detail])),
+      variation_pca = paste0("In this run: ", R$flags[check == "plate versus dose in the top components", detail], "."),
+      robustness_grid = { k <- R$k_of_n; rb <- k[lanes_pass == lanes_run, group]; nv <- k[lanes_pass == 0 & lanes_borderline == 0, group]; ld <- setdiff(k$group, c(rb, nv))
+        paste0("In this run (", nlevels(R$nulls$lane), " lanes): robust in every lane: ", if (length(rb)) paste(rb, collapse = ", ") else "none", ". Lane-dependent or borderline: ", if (length(ld)) paste(ld, collapse = ", ") else "none", ". Never pass or borderline: ", length(nv), " group(s)", if (length(nv)) paste0(" (", paste(nv, collapse = ", "), ")") else "", ".") },
+      adaptive_trace = { n <- R$nulls; paste0("In this run: ", format(sum(n$n_shuffles), big.mark = ","), " shuffles were used of ", format(nrow(n) * cfg$nulls$B_max, big.mark = ","), " possible (", round(100 * sum(n$n_shuffles) / (nrow(n) * cfg$nulls$B_max)), "%).") },
+      hit_overlap = { o <- R$overlap[hits_ref > 0 & lane != reference & hits_lane > 0]; paste0("In this run: median overlap with the reference lane among groups that have hits: ", round(median(o$jaccard, na.rm = TRUE), 2), "; direction flips among shared hits: ", sum(o$direction_flips_shared), ".") },
+      global_statistic = { g <- R$global[lane == refl & p <= 0.05, group]; paste0("In this run, lane ", refl, ": groups with p at most 0.05: ", if (length(g)) paste(g, collapse = ", ") else "none", " (unadjusted).") },
+      step_check = { st <- R$step[lane == refl]; paste0("In this run, lane ", refl, ": mean correlation for pairs that share controls versus the median of other pairs: step (lowest dose on each plate) ", round(st[vector == "step_lowest", mean_rho_partner], 2), " vs ", round(st[vector == "step_lowest", median_rho_other], 2), "; step (group's overall lowest dose) ", round(st[vector == "step_lowest_group_min", mean_rho_partner], 2), " vs ", round(st[vector == "step_lowest_group_min", median_rho_other], 2), "; step (all treated) ", round(st[vector == "step_all_treated", mean_rho_partner], 2), " vs ", round(st[vector == "step_all_treated", median_rho_other], 2), "; treated-only gradient ", round(st[vector == "gradient_treated_only", mean_rho_partner], 2), " vs ", round(st[vector == "gradient_treated_only", median_rho_other], 2), ".") },
+      variance_partition = { v <- R$extras$varpart_summary; paste0("In this run (", R$extras$varpart$method, "): median share of variance ", paste0(v$component, " ", round(100 * v$median, 1), "%", collapse = ", "), ".") },
+      fgsea_vs_limma = { f <- R$extras$fgsea; hi <- f[fgsea_hits > 5 * (limma_gsva_treated_only_hits + 1), group]; paste0("In this run: fgsea finds more than five times as many hits as GSVA + limma in ", length(hi), " of ", nrow(f), " groups", if (length(hi)) paste0(" (", paste(hi, collapse = ", "), ")") else "", ".") },
+      globaltest_vs_project = { g <- R$extras$globaltest; both <- g[globaltest_p_all_genes <= 0.05 & project_global_stat_p <= 0.05, group]; one <- g[xor(globaltest_p_all_genes <= 0.05, project_global_stat_p <= 0.05), group]; paste0("In this run: significant by both tests: ", if (length(both)) paste(both, collapse = ", ") else "none", "; by one test only: ", if (length(one)) paste(one, collapse = ", ") else "none", " (p at most 0.05, unadjusted).") },
+      calibration = { cs <- R$extras$calibration_summary; paste0("In this run: no-effect false-pass rate ", round(100 * cs[beta == 0, pass]), "% (", cs[beta == 0, sims], " simulations); power ", paste0(round(100 * cs[beta > 0, pass]), "% at effect ", cs[beta > 0, beta], collapse = ", "), ".") },
+      NULL)
+  }, error = function(e) NULL)
+}
+fig <- function(name) {
+  p <- file.path(params$run_dir, "figures", paste0(name, ".png"))
+  if (!file.exists(p)) return(invisible(NULL))
+  g <- GUIDE[[name]]
+  cat('\n\n<div class="figtitle">', if (!is.null(g)) g$title else name, '</div>\n\n', sep = "")
+  cat('<img src="', knitr::image_uri(p), '" style="width:100%;max-width:1100px" alt="', name, '">\n\n', sep = "")
+  if (!is.null(g)) {
+    note <- run_note(name)
+    cat('<details open class="figexp"><summary>How to read this figure</summary>\n',
+        '<p><b>What it shows.</b> ', g$shows, '</p>\n<p><b>Axes and colours.</b> ', g$axes, '</p>\n<p><b>How to read it.</b> ', g$read, '</p>\n',
+        '<p><b>What to look for.</b> ', g$look_for, '</p>\n<p><b>What not to conclude.</b> ', g$not_conclude, '</p>\n<p><b>If you see this.</b> ', g$if_you_see, '</p>\n',
+        if (!is.null(g$confounders)) paste0('<p class="confnote"><b>Effects and confounders this figure can reveal.</b> ', g$confounders, '</p>\n') else "",
+        if (!is.null(EXAMPLES[[name]])) paste0('<p class="exnote"><b>Worked reading of this example.</b> ', EXAMPLES[[name]], '</p>\n') else "",
+        if (!is.null(note)) paste0('<p class="runnote"><b>', note, '</b></p>\n') else "", '</details>\n\n', sep = "")
+  }
+  invisible(NULL)
+}
+tab <- function(x, ...) knitr::kable(x, format = "html", digits = 3, ..., table.attr = 'class="table table-sm table-striped"')
+statcol <- function(x) {
+  col <- c(OK = "#2e7d4f", REVIEW = "#c98a00", STOP = "#b3261e", pass = "#2e7d4f", borderline = "#c98a00", fails = "#b3261e")
+  ifelse(x %in% names(col), paste0('<span style="color:white;background:', col[x], ';padding:1px 7px;border-radius:9px;font-weight:600">', x, '</span>'), x)
+}
+cfg <- R$cfg
+```
+
+```{css, echo=FALSE}
+.figtitle { font-weight: 700; font-size: 1.05em; margin: 1.2em 0 .3em; color: #1c1c1a; }
+.figexp { background: #f4f6f4; border-left: 5px solid #2e7d4f; border-radius: 6px; padding: .5em 1em; margin: .6em 0 1.6em; font-size: .93em; }
+.figexp summary { cursor: pointer; font-weight: 700; margin-bottom: .4em; }
+.figexp p { margin: .35em 0; }
+.figexp .runnote { background: #fff3d6; border-radius: 4px; padding: .35em .6em; }
+.figexp .confnote { background: #eaf1fb; border-radius: 4px; padding: .35em .6em; }
+.figexp .exnote { background: #e8f3ea; border-radius: 4px; padding: .4em .7em; border: 1px solid #b9d9c0; }
+```
+
+
+# What this report is
+
+This report checks a dose-response transcriptomics dataset and tests how robust its detected responses are to the way the data are processed. **Every flag below is a prompt for your decision, not a gate.** The rule that produced each flag is printed beside it, and the settings are in the configuration copy saved with the run (`config_used.yml`). Nothing is imputed and nothing is dropped silently.
+
+**Run:** `r cfg$project$name` &nbsp;|&nbsp; **Libraries:** `r R$validation$n_libraries` (`r R$validation$n_treated` treated, `r R$validation$n_controls` controls) &nbsp;|&nbsp; **Groups:** `r R$validation$n_groups` &nbsp;|&nbsp; **Genes:** `r format(R$validation$n_genes, big.mark = ",")` &nbsp;|&nbsp; **Gene sets:** `r R$validation$n_sets`
+
+
+## Terms used in this report (plain wording)
+
+| Term | Meaning |
+|---|---|
+| Library | One sequenced sample. |
+| Group | The chemical or treatment a library belongs to. |
+| Control block | Groups that share the same control libraries. |
+| Lane | One defensible way of processing the same data (for example different normalisation or filtering). |
+| Gene set | A list of genes with a shared function. A score per library per gene set is made with GSVA. |
+| Hit | A gene set whose dose effect passes the chosen false-discovery cut on the linear or joint test. |
+| Shuffle null | The same analysis with dose labels scrambled within plate, to see how many hits chance alone gives. |
+| Empirical p | (1 + number of shuffles at least as extreme) / (number of shuffles + 1). |
+| Pass, borderline, fails | Status against the shuffle null: p at most 0.05 and above the null's 95th percentile; p up to 0.10; otherwise. |
+| Step | The difference between control and treated libraries. It can come from the carrier or the wells, not the chemical. |
+| Gradient | The slope of the response across treated doses. |
+| Flag | OK, REVIEW or STOP. A prompt for your decision, not a gate. |
+
+Every figure below is followed by a box that explains what it shows, how to read it, what to look for, what not to conclude, and what to do if you see a given pattern. The yellow line at the end of a box reports what this run showed. The blue line names the effects and confounders the figure can reveal. When a worked example is supplied, the green block reads the figure for this dataset.
+
+
+## Effects and confounders to keep in mind
+
+Dose-response data can contain several kinds of effect that look like, or hide, a treatment response. Each figure's box names the ones it can reveal. This table lists them in one place, with where they show up in this report and how to guard against them.
+
+```{r conf}
+if (length(CONF)) { ct <- data.table::rbindlist(lapply(CONF, as.data.frame)); print(kable(ct[, .(`Effect` = effect, `What it is` = what, `Where it shows in this report` = shows_in, `How to guard` = guard)], format = "html", table.attr = 'class="table table-sm table-striped"')) }
+```
+
+# 1. Summary of flags
+
+```{r flags}
+fl <- copy(R$flags); fl[, status := statcol(status)]
+cat(paste0("**", sum(R$flags$status == "OK"), " OK, ", sum(R$flags$status == "REVIEW"), " REVIEW, ", sum(R$flags$status == "STOP"), " STOP.**\n\n"))
+print(kable(fl[, .(Check = check, Status = status, `Rule` = rule, `What was found` = detail)], format = "html", escape = FALSE, table.attr = 'class="table table-sm table-striped"'))
+```
+
+# 2. Missingness
+
+*Question: is anything missing, and does the missingness line up with dose, plate or group?*
+
+```{r miss}
+fig("missingness")
+```
+
+```{r design_cells}
+fig("design_coverage")
+cs <- R$miss$tables$design_cell_summary
+kable(cs, format = "html", table.attr = 'class="table table-sm table-striped"')
+```
+
+# 3. Count and read audit
+
+*Question: do the counts behave like counts of the reads we think they are? Assigned counts cannot exceed raw read pairs if one count is one pair.*
+
+```{r counts}
+fig("count_audit")
+```
+
+# 4. Design audit
+
+*Question: how are libraries arranged across plates, controls and carriers, and how small a gradient could each group show?*
+
+```{r design}
+kable(R$des$tables$carrier[, .(block, group, partner, vehicle, control_vehicle, treated, controls)], format = "html", table.attr = 'class="table table-sm table-striped"')
+cat("\n**Minimum detectable slope** (80% power, alpha 0.05; residual SDs per unit of log dose coordinate):\n\n")
+kable(R$des$tables$min_detectable_slope, format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"')
+```
+
+# 5. Variation audit
+
+*Question: what drives the main variation: plate, group, carrier, control status?*
+
+```{r var}
+fig("variation_pca")
+```
+
+# 6. Processing lanes
+
+*A lane is one defensible way of turning counts into one score per library per gene set. Differences between lanes show how much a result depends on those choices.*
+
+```{r lanes}
+kable(R$lane_info, format = "html", table.attr = 'class="table table-sm table-striped"')
+```
+
+# 7. Robustness grid
+
+*Question: does each group still beat its own shuffle null in each lane?* Status uses the configured cuts: **pass** = real count above the null's 95th percentile and empirical p at most `r cfg$nulls$cut_pass`; **borderline** = p up to `r cfg$nulls$cut_borderline`; otherwise **fails**.
+
+```{r grid}
+fig("robustness_grid")
+nt <- copy(R$nulls)
+wide <- dcast(nt, group ~ lane, value.var = "status")
+for (ln in setdiff(names(wide), "group")) wide[[ln]] <- statcol(wide[[ln]])
+cat("\n**Status by lane**\n\n")
+kable(wide, format = "html", escape = FALSE, table.attr = 'class="table table-sm table-striped"')
+cat("\n**Number of lanes in which each group passes** (shown as counts; no rule is attached):\n\n")
+kable(R$k_of_n, format = "html", table.attr = 'class="table table-sm table-striped"')
+```
+
+## Details per lane and group
+
+```{r nulltab}
+kable(nt[, .(lane, group, real, null_p95, n_shuffles, p, p_lo, p_hi, zone, status, stop_reason, engine)], format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"')
+```
+
+```{r nullhist}
+fig("null_histograms")
+```
+
+
+# 7b. Robustness grid: treated-only gradient
+
+*Question: does each group still beat its own shuffle null when the control libraries are left out of the model? This is the cleaner test of a dose gradient, because only dose varies among treated libraries.*
+
+```{r gridt}
+if (!is.null(R$nulls_t)) {
+  fig("robustness_grid_treated_only")
+  a <- dcast(copy(R$nulls)[, lane := as.character(lane)], group ~ lane, value.var = "status"); b <- dcast(copy(R$nulls_t)[, lane := as.character(lane)], group ~ lane, value.var = "status")
+  setnames(b, setdiff(names(b), "group"), paste0(setdiff(names(b), "group"), " (treated-only)"))
+  both <- merge(a, b, by = "group"); for (ln in setdiff(names(both), "group")) both[[ln]] <- statcol(both[[ln]])
+  cat("\n**Status with controls included (left) and treated-only (right)**\n\n")
+  print(kable(both, format = "html", escape = FALSE, table.attr = 'class="table table-sm table-striped"'))
+  k1 <- R$k_of_n[, .(group, `lanes passed, with controls` = lanes_pass)]; k2 <- R$k_of_n_t[, .(group, `lanes passed, treated-only` = lanes_pass, `borderline, treated-only` = lanes_borderline)]
+  cat("\n**Number of lanes passed**\n\n"); print(kable(merge(k1, k2, by = "group")[order(-`lanes passed, treated-only`)], format = "html", table.attr = 'class="table table-sm table-striped"'))
+  cat("\n**Details, treated-only**\n\n"); print(kable(R$nulls_t[, .(lane, group, real, null_p95, n_shuffles, p, p_lo, p_hi, zone, status, stop_reason)], format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"'))
+} else cat("The treated-only null was not switched on for this run (nulls: treated_only: true).\n")
+```
+
+# 8. Adaptive shuffling
+
+*Shuffles run in blocks. The run stops when the interval around the empirical p sits wholly inside one zone (pass, borderline or fails), after at least `r cfg$nulls$B_min` and at most `r cfg$nulls$B_max` shuffles.* Engine: **`r cfg$nulls$engine`**; interval level `r cfg$nulls$ci_level`; stopping rule `r cfg$nulls$stopping`.
+
+```{r adaptive}
+fig("adaptive_trace")
+cat("\n**Shuffles used**\n\n")
+used <- dcast(nt, group ~ lane, value.var = "n_shuffles")
+kable(used, format = "html", table.attr = 'class="table table-sm table-striped"')
+cat("\nTotal shuffles used:", sum(nt$n_shuffles), "of", nrow(nt) * cfg$nulls$B_max, "possible (", round(100 * sum(nt$n_shuffles) / (nrow(nt) * cfg$nulls$B_max)), "% ).\n")
+```
+
+# 9. Overlap of hit sets between lanes
+
+*Do lanes agree on which gene sets respond, not just how many?*
+
+```{r overlap}
+fig("hit_overlap")
+kable(R$overlap[hits_ref > 0 | hits_lane > 0], format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"')
+```
+
+# 10. Global gradient statistic
+
+*Question: does a group show any dose gradient at all, without counting individual hits? This is a project-built statistic (mean squared moderated slope t on treated libraries), tested against the within-plate shuffle null. It is not the Goeman global test and has no pass or fail cut.*
+
+```{r global}
+if (!is.null(R$global)) { fig("global_statistic"); kable(R$global, format = "html", digits = 4, table.attr = 'class="table table-sm table-striped"') }
+```
+
+# 11. Step check across groups that share controls
+
+*Question: are groups that share control libraries more alike in their control-to-treated step than other groups? If the step is similar for sharing groups but the treated-only gradient is not, the step comes from the shared controls, not the chemical.*
+
+```{r step}
+if (!is.null(R$step)) { fig("step_check"); kable(R$step, format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"') }
+```
+
+# 12. Optional modules (extra packages)
+
+*These checks use packages that are installed separately. Each is skipped with a note if its package is missing. They are sensitivity and calibration checks, not extra confirmation: they reuse the same libraries.*
+
+```{r extras_pk}
+E <- R$extras
+if (is.null(E)) cat("Optional modules were not switched on for this run.\n") else {
+  print(kable(E$packages, format = "html", table.attr = 'class="table table-sm table-striped"'))
+  if (length(E$notes)) cat("\n**Notes:**", paste0("\n\n- ", names(E$notes), ": ", unlist(E$notes), collapse = ""), "\n")
+}
+```
+
+## 12a. Correlation of steps and gradients between groups (heatmaps)
+
+*Question: does the control-to-treated step look alike for groups that share controls (and elsewhere), while the treated-only gradient does not?*
+
+```{r heat}
+for (nm in c("heatmap_step_all_treated", "heatmap_step_lowest", "heatmap_step_lowest_group_min", "heatmap_gradient_treated_only")) fig(nm)
+```
+
+## 12b. Variance partition
+
+*Question: how much of each gene's variance is explained by group, plate, carrier and control status?*
+
+```{r vp}
+if (!is.null(E$varpart)) { cat("Method:", E$varpart$method, "; genes:", E$varpart$n_genes, "\n\n"); fig("variance_partition"); print(kable(E$varpart_summary, format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"')) }
+```
+
+## 12c. Hidden batch (sva)
+
+*Question: is there structure beyond plate and dose in each group? `n_sv` is the number of surrogate variables estimated; the R2 columns show whether the first one lines up with plate or with dose. Surrogate variables can absorb real effects, so this is a prompt to look, not a correction.*
+
+```{r sva}
+if (!is.null(E$sva)) print(kable(E$sva, format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"'))
+```
+
+## 12d. Global test (Goeman) against the project statistic
+
+*Question: does an established global test see a dose gradient in the same groups? It uses all genes, adjusts for plate and is non-directional, so it asks a different question from the gene-set hit count.*
+
+```{r gt}
+if (!is.null(E$globaltest)) { fig("globaltest_vs_project"); print(kable(E$globaltest, format = "html", digits = 4, table.attr = 'class="table table-sm table-striped"')) }
+```
+
+## 12e. fgsea (sensitivity)
+
+*fgsea permutes gene labels and ignores correlation between genes. Many hits in groups that the shuffle null calls flat means it is too optimistic here; use it only as a direction check.*
+
+```{r fg}
+if (!is.null(E$fgsea)) { fig("fgsea_vs_limma"); print(kable(E$fgsea, format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"')) }
+```
+
+## 12f. Calibration by simulation
+
+*Question: when there is no effect, how often does the status rule say "pass" (false positive), and when a gradient is planted, how often does it say "pass" (power)? Simulated groups use the dataset's own gene means and dispersions (a built-in negative binomial simulator, because polyester is not available for this R version).*
+
+```{r cal}
+if (!is.null(E$calibration_summary)) { fig("calibration"); print(kable(E$calibration_summary, format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"')) }
+ef <- file.path(params$run_dir, "tables", "extras_calibration_extended_summary.tsv")
+if (file.exists(ef)) { cat("\n**Extended calibration (more null simulations, weaker effects)**\n\n"); print(kable(fread(ef), format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"')) }
+```
+
+
+## 12g. Why do the global tests differ? (investigation)
+
+```{r inv}
+f1 <- file.path(params$run_dir, "tables", "investigation_global_tests.tsv")
+if (file.exists(f1)) {
+  cat("*Five p-values per group: the set-level project statistic, a gene-level version of it, and the Goeman global test (asymptotic and shuffle-calibrated). Also shown: hits with controls included against treated-only hits, which tells you how much of a group's hit count depends on the controls.*\n\n")
+  fig("investigation_global_tests")
+  print(kable(fread(f1), format = "html", digits = 4, table.attr = 'class="table table-sm table-striped"'))
+  for (nm in c("investigation_hit_sets_coordination", "investigation_leave_top_genes_out")) { ff <- file.path(params$run_dir, "tables", paste0(nm, ".tsv")); if (file.exists(ff)) { cat("\n**", gsub("_", " ", nm), "**\n\n"); print(kable(fread(ff), format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"')) } }
+} else cat("The investigation script (validation/investigate_global_tests.R) has not been run for this dataset.\n")
+```
+
+```{r optional}
+if (!is.null(R$rotation)) { cat("# 13. Rotation cross-check (limma fry)\n\n"); kable(R$rotation, format = "html", table.attr = 'class="table table-sm table-striped"') }
+if (!is.null(R$stability)) { cat("\n# 14. Stability\n\n*Leave-one-plate-out: each re-run (one plate dropped) is compared with its own same-size shuffle null. A group is plate-stable if at least 2 of the 3 re-runs pass and no shared hit changes direction.*\n\n")
+  if (!is.null(R$plate_stable)) { ps <- copy(R$plate_stable); ps[, plate_stable := statcol(ifelse(plate_stable, "OK", "REVIEW"))]; print(kable(ps, format = "html", escape = FALSE, table.attr = 'class="table table-sm table-striped"')) }
+  print(kable(R$stability, format = "html", digits = 3, table.attr = 'class="table table-sm table-striped"')) }
+```
+
+# What you can and cannot decide from this report (decision guide)
+
+| If you see | It means | You can | You should not |
+|---|---|---|---|
+| **STOP** on missing dose, plate or block | The models cannot be fit as designed | Fix the metadata and rerun | Interpret any later table |
+| **STOP/REVIEW** on assigned counts versus raw reads | Counts exceed the reads, so the counting step may have counted each read of a pair separately | Check the counting command; compare with a second counting method on a few libraries; rerun lanes on halved counts | Compare counts directly with another study's counts |
+| **REVIEW** on carrier confounded | A carrier is shared by one block only, so carrier and group cannot be separated | Mark those groups "carrier-confounded" | Call them clean non-responders |
+| **REVIEW** on control position | Controls and treated libraries sit in different wells | Report the control step descriptively and rely on the treated-only gradient | Attribute the step to the chemical |
+| Group **passes in every lane** | The response beats chance however the data are processed | Carry it forward as robust | Read it as mechanism or adversity |
+| Group **passes in some lanes only** | The call depends on processing | Report it as lane-dependent, with the range of counts | Quote one lane's count as the answer |
+| Group **borderline** after the full shuffles | Near the cut; chance matters | Rerun with more shuffles or fresh seeds before deciding | Treat one B = 200 call as final |
+| Step similar for groups that share controls, gradient not | Shared controls drive the step | Use treated-only gradients for comparisons | Compare steps across groups |
+| Global statistic small p but no hits | A weak response spread over many sets | Treat as "possible weak response" | Call it a responder without a pre-set rule |
+
+```{r validation, results='asis'}
+vf <- file.path(params$run_dir, "tables", "validation_results.tsv")
+if (file.exists(vf)) {
+  cat("# Validation against a saved reference run\n\n")
+  v <- fread(vf); v[, result := statcol(ifelse(result == "MATCH", "OK", "REVIEW"))]
+  print(kable(v, format = "html", escape = FALSE, table.attr = 'class="table table-sm table-striped"'))
+  sp <- file.path(params$run_dir, "tables", "validation_engine_speed.tsv")
+  if (file.exists(sp)) { cat("\n**Engine speed**\n\n"); print(kable(fread(sp), format = "html", digits = 2, table.attr = 'class="table table-sm table-striped"')) }
+  cat("\n*A status can differ between runs when its p sits on a cut; such differences are expected and are not errors.*\n")
+}
+```
+
+# Provenance
+
+```{r prov}
+pv <- R$provenance
+cat("R:", pv$r_version, "\n\nPlatform:", pv$platform, "\n\nSeed base:", pv$seed_base, "\n\nTotal run time:", pv$total_seconds, "seconds\n\nConfiguration hash:", pv$config_hash, "\n\n")
+kable(data.table(package = names(pv$packages), version = unlist(pv$packages)), format = "html", table.attr = 'class="table table-sm table-striped"')
+cat("\n**Input files (SHA-256)**\n\n")
+kable(data.table(file = names(R$validation$sha256), sha256 = unlist(R$validation$sha256)), format = "html", table.attr = 'class="table table-sm table-striped"')
+```

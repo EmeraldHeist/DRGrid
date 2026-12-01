@@ -1,0 +1,18 @@
+# DRGrid demo on synthetic data (see make_demo_data.R for what was planted). Runs in a few minutes.
+project: {name: demo_synthetic, output_dir: runs, seed_base: 2026, notes: "Synthetic demo: compound_A strong gradient, compound_B weak, compound_C step only, D to F nothing."}
+input:
+  counts: data/counts.tsv
+  counts_format: tsv
+  value_type: counts
+  metadata: data/metadata.tsv
+  gene_sets: data/gene_sets.gmt
+  gene_sets_format: gmt
+  control_label: CONTROL
+lanes:
+  - {name: A_vst,        scope: pooled,    count_scale: 1,   filter: pooled_count, filter_min_libs: 10, filter_before_norm: true,  norm: deseq2_vst}
+  - {name: B_tmm,        scope: pooled,    count_scale: 1,   filter: none,         norm: tmm_logcpm}
+  - {name: C_per_group,  scope: per_group, count_scale: 1}
+nulls: {engine: fast, adaptive: true, B_min: 100, B_max: 500, block_size: 100, treated_only: true}
+tests: {global_stat: true, step_check: true}
+report: {title: "DRGrid demo report (synthetic data)", render: true}
+run: {cores: 2}

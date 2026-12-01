@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use DRGrid, please cite it as below, and cite the software it builds on and the example data (see docs/CITING.md)."
+title: "DRGrid: a robustness grid for dose-response RNA-seq experiments"
+type: software
+authors:
+  - name: "emeraldheist"
+version: 0.5.0
+date-released: 2026-12-01
+license: MIT
+repository-code: "https://github.com/emeraldheist/DRGrid"
+abstract: "DRGrid audits the design of a dose-response RNA-seq experiment, processes the data several defensible ways, and tests each treatment's dose response against a within-plate dose-shuffle null, then writes an HTML report in which every figure is explained."
+keywords: [RNA-seq, dose-response, robustness, permutation test, gene-set scoring, reproducibility]
+references:
+  - type: article
+    authors:
+      - {family-names: Villeneuve, given-names: "D. L."}
+      - {family-names: Blackwell, given-names: "B. R."}
+      - {family-names: Bush, given-names: "K."}
+      - {family-names: Harrill, given-names: "J."}
+      - {family-names: Harris, given-names: "F."}
+      - {family-names: Hazemi, given-names: "M."}
+      - {family-names: Le, given-names: "M."}
+      - {family-names: Stacy, given-names: "E."}
+      - {family-names: Flynn, given-names: "K. M."}
+    title: "Transcriptomics-based points of departure for Daphnia magna exposed to 18 per- and polyfluoroalkyl substances"
+    journal: "Environmental Toxicology and Chemistry"
+    volume: 44
+    issue: 9
+    start: 2470
+    end: 2484
+    year: 2025
+    doi: "10.1002/etc.5838"
+    notes: "Source of the worked example dataset (GEO GSE245268; BioProject PRJNA1018977). Not affiliated with DRGrid."

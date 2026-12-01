@@ -1,0 +1,22 @@
+# DRGrid configuration used for the worked example (Villeneuve et al., GEO GSE245268; 14 chemicals, 294 libraries).
+# The count matrix and gene sets are NOT included in this repository (see README); the library table is.
+project: {name: villeneuve_pfas, output_dir: runs, seed_base: 20301130, notes: "Example run on a public dataset: 14 chemicals, 7 doses, 3 plates, shared controls."}
+input:
+  counts: data/counts_21894x294.rds        # genes x libraries integer counts (not included; see README)
+  counts_format: rds
+  value_type: counts
+  metadata: data/metadata.tsv
+  gene_sets: data/gene_sets_1066.rds       # 666 KEGG pathways + 400 GO biological-process terms (not included; KEGG licence)
+  gene_sets_format: rds
+lanes:
+  - {name: V0, scope: pooled, count_scale: 1,   filter: pooled_count, filter_before_norm: true,  norm: deseq2_vst}   # DESeq2 VST after a low-count filter
+  - {name: V1, scope: pooled, count_scale: 0.5, filter: pooled_count, filter_before_norm: true,  norm: deseq2_vst}   # same with counts halved
+  - {name: V2, scope: pooled, count_scale: 1,   filter: none,         norm: tmm_logcpm}                               # TMM, log2(CPM + 1)
+  - {name: V3, scope: pooled, count_scale: 0.5, filter: pooled_count, filter_before_norm: false, norm: tmm_logcpm}  # TMM on halved counts
+  - {name: V4, scope: per_group, count_scale: 1}                                                                      # each chemical processed alone
+nulls: {engine: fast, adaptive: true, B_min: 100, B_max: 1000, block_size: 100, ci_level: 0.99, cut_guard_margin: 0.01, stopping: zone, groups: all, treated_only: true}
+tests: {rotation: false, global_stat: true, step_check: true}
+report: {title: "DRGrid example report: Villeneuve et al. PFAS dataset (GEO GSE245268)", example_notes: worked_readings.yml}
+run: {cores: 4}
+stability: {enabled: true, treated_only: true, groups: [PFTP, FC8DoD, PFOA, PFHxS, 4:2FTS, 6:2FTS, PFNA], lanes: [V0], plates: true, plate_label_shuffle: false, B_max: 500}
+extras: {enabled: true, heatmap: true, variance_partition: {enabled: true, n_genes: 1000}, fgsea: {enabled: true}, globaltest: {enabled: true}, sva: {enabled: true}, simulation: {enabled: true, n_null: 40, n_alt: 20, betas: [0.15, 0.3], n_planted_sets: 10, seed: 4242}}

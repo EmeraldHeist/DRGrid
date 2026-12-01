@@ -1,0 +1,11 @@
+.DS_Store
+.Rhistory
+.RData
+.Rproj.user/
+runs/
+examples/*/runs/
+**/cache/
+examples/villeneuve_pfas/geo_runs/
+examples/villeneuve_pfas/data/geo_raw/
+examples/villeneuve_pfas/data/gene_sets.gmt
+examples/villeneuve_pfas/data/*.rds
