@@ -1,7 +1,7 @@
 # Glossary (plain wording)
 
 **Experiment words**
-- **Library:** one sequenced sample (one column of the count matrix).
+- **Library:** one sequenced sample. In your files it is **one column of the count matrix** and **one row of the library table**; the two files are matched by the library id. An experiment with 294 sequenced samples has 294 libraries, and that includes control samples. Example: if chemical A was tested at 7 doses on 3 plates with one sample per dose per plate, it has 21 treated libraries, plus its control libraries.
 - **Group:** the chemical or treatment a library belongs to.
 - **Dose:** the concentration or amount applied. Controls have dose 0.
 - **Plate (or batch):** the physical unit a set of libraries was prepared on. Plate effects can mimic or hide a dose effect, so plate is always in the models.

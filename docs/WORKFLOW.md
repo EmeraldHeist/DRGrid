@@ -18,7 +18,7 @@ flowchart TD
 ```
 
 ## 1. Inputs
-Counts, a library table (group, dose, plate, control block, ...) and gene sets. See [input format](INPUT_FORMAT.md). Terms: a **library** is one sequenced sample; a **group** is one chemical or treatment; a **control block** is a set of groups that share the same control libraries.
+Counts, a library table (group, dose, plate, control block, ...) and gene sets. See [input format](INPUT_FORMAT.md). Terms: a **library** is one sequenced sample (one column of the count matrix, one row of the library table; control samples are libraries too); a **group** is one chemical or treatment; a **control block** is a set of groups that share the same control libraries.
 
 ## 2. Audits (stage `checks`, takes seconds)
 | Audit | Question | Why it matters |

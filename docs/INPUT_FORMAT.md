@@ -3,7 +3,7 @@
 DRGrid needs three files. Paths and column names are set in the configuration ([template](../config/config_template.yml)).
 
 ## 1. Counts: genes × libraries
-A tab-separated file whose first column is the gene identifier and whose other columns are libraries (one sequenced sample each), or an `.rds` file holding a numeric matrix with gene ids as row names and library ids as column names.
+A tab-separated file whose first column is the gene identifier and whose other columns are libraries (a **library** is one sequenced sample: one column here, and one row of the library table below), or an `.rds` file holding a numeric matrix with gene ids as row names and library ids as column names.
 
 ```
 gene       lib_001  lib_002  lib_003  ...

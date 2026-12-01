@@ -10,10 +10,10 @@
 
 ---
 
-**DRGrid** is a pipeline for experiments in which samples are exposed to one or more chemicals (or treatments) at several doses and sequenced by RNA-seq. For each chemical it asks three questions that are easy to get wrong:
+**DRGrid** is a pipeline for experiments in which samples are exposed to one or more chemicals (or treatments) at several doses and sequenced by RNA-seq. Throughout, a **library** means one sequenced sample: one **column** of your count matrix, and one **row** of your library table. If you sequenced 294 samples, you have 294 libraries. For each chemical DRGrid asks three questions that are easy to get wrong:
 
 1. **Is the experiment itself able to answer the question?** (Are doses, plates, controls and solvents arranged so that a dose effect can be told apart from a plate, solvent or well-position effect?)
-2. **Is there a dose response?** It scores gene sets (groups of genes with a shared function) in every library (one sequenced sample) and tests whether the scores change with dose.
+2. **Is there a dose response?** It turns each library's gene counts into one score per gene set (a gene set is a group of genes with a shared function), then tests, for each chemical, whether those scores rise or fall with dose.
 3. **Does that answer survive reasonable changes in how the data are processed?** The same data are processed several ways ("lanes": different normalisations, filters and count scales), and each result is compared with a **shuffle null**: the same analysis repeated after scrambling the dose labels on purpose, which shows how many "responses" pure chance produces in *your* design.
 
 You give DRGrid three files (a count matrix, a table describing each library, and a list of gene sets). It returns tables, figures and **one HTML report in which every figure comes with a plain-language box explaining how to read it, what to look for, and what *not* to conclude**. DRGrid never decides for you: it prints flags (OK, REVIEW, STOP) and the rule behind each.
@@ -50,8 +50,8 @@ From an R session instead: `source("drgrid_load.R"); drgrid_run("my_project/conf
 
 | You provide | What it is | Details |
 |---|---|---|
-| **Counts** | genes × libraries, integer counts (or log-scale values) | [docs/INPUT_FORMAT.md](docs/INPUT_FORMAT.md) |
-| **Library table** | one row per library: group (chemical or treatment), dose, plate or batch, control flag, control block; optionally solvent, well, read counts | same |
+| **Counts** | a table with one row per gene and one column per library (sample): integer counts, or log-scale values | [docs/INPUT_FORMAT.md](docs/INPUT_FORMAT.md) |
+| **Library table** | one row per library (one row for each column of the counts): group (chemical or treatment), dose, plate or batch, control flag, control block; optionally solvent, well, read counts | same |
 | **Gene sets** | `.gmt` file or an R named list | same |
 
 New to the ideas? Start with the [workflow guide](docs/WORKFLOW.md), then the [glossary](docs/GLOSSARY.md).
