@@ -26,7 +26,7 @@ You give DRGrid three files (a count matrix, a table describing each library, an
   <img src="docs/images/null_histograms.png" alt="For each chemical and lane, a histogram of how many gene sets respond when doses are shuffled, with the real count as a red line" width="760">
 </p>
 
-*The real count (red line) against the shuffle null (grey), per chemical and lane. A red line far to the right of the grey is a response that chance does not explain.*
+> **The shuffle null: how to read this figure.** For each chemical (row) and lane (column), DRGrid scrambled the dose labels among the libraries on each plate, reran the identical analysis, and counted how many gene sets responded, many times over. The **grey bars** show those scrambled counts: a tall bar at 0 means scrambled doses usually produce no responding gene sets. The **red line** is the count from the real data. If the red line sits far to the right of nearly all the grey, scrambling the doses almost never produces that many, so chance does not explain the real count. If it sits inside the grey, chance alone often gives that many. *Example: a real count of 12 against grey bars that are mostly 0 to 2 stands well clear; against grey bars that stretch out to 40 it does not.* Each panel is compared only with its own grey bars.
 
 <p align="center">
   <img src="docs/images/design_coverage.png" alt="Design coverage: one panel per plate, stacked; tiles for each chemical and dose level; red tiles are missing libraries" width="560">
@@ -90,11 +90,16 @@ flowchart LR
 More figures from the same run:
 
 <p align="center">
-  <img src="docs/images/step_check.png" alt="Step check: correlation between chemicals that share control libraries versus those that do not" width="49%">
-  <img src="docs/images/adaptive_trace.png" alt="Adaptive shuffling: the empirical p value and its interval as shuffles accumulate, per lane" width="49%">
+  <img src="docs/images/step_check.png" alt="Step check: correlation between chemicals that share control libraries versus those that do not, for three step definitions and for the treated-only gradient" width="760">
 </p>
 
-*Left: chemicals that share control libraries can look alike only because of the controls; this plot shows whether that happened. Right: shuffling stops early when the answer is clearly pass, borderline or fail, and keeps going when it sits near a cut.*
+> **The step check: how to read this figure.** A **step** is the difference between a chemical's treated libraries and its control libraries. When two chemicals share the same control libraries, any quirk of those controls (the solvent, the well position, the plate pair) shifts both steps the same way, so the chemicals can look alike without having anything in common. Each dot is one *pair* of chemicals, and its height is how similar the two chemicals' steps are across all gene sets (+1 identical, 0 unrelated). **Red** dots are pairs that share controls; **grey** dots are all other pairs; the black bar is each group's median. Read the step panels first: red dots sitting above grey ones mean shared controls make chemicals look alike. Then read the top-left panel (the treated-only gradient, which has no control in it): if red and grey sit at the same height there, the similarity came from the controls, not from how the chemicals respond to dose. *Example: red dots near 0.6 in a step panel and near 0 in the gradient panel.*
+
+<p align="center">
+  <img src="docs/images/adaptive_trace.png" alt="Adaptive shuffling: the empirical p value and its interval as shuffles accumulate, per lane" width="760">
+</p>
+
+> **Adaptive shuffling: how to read this figure.** Running 1,000 shuffles for every chemical and lane is wasteful when the answer is obvious after 100. After each block of shuffles, DRGrid computes the **empirical p** (the share of scrambled analyses, counting the real one, that gave at least as many responding gene sets as the real data) and an **interval** of plausible values for it, drawn as the shaded ribbon, which is wide when few shuffles have run. Shuffling **stops** as soon as the whole interval lies inside one zone, and **carries on** while it still straddles a cut. The green band is the pass zone (p up to 0.05), the amber band the borderline zone (0.05 to 0.10), and above it the call fails. A line that ends early inside a band was clear; a line that runs to the maximum was close to a cut, so treat that call as less certain.
 
 ## A worked example on real data
 
