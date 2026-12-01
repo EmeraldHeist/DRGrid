@@ -16,9 +16,9 @@
 - **limma:** a standard method for fitting models to expression data with moderated (more stable) variance estimates.
 - **L1 / L2:** the two fitted models, linear (plate + dose) and linear plus curved (plate + dose + dose²).
 - **Hit:** a gene set whose dose effect has a Benjamini–Hochberg q-value below the chosen false-discovery level (default 0.05) on L1 or L2.
-- **Lane:** one recipe for processing the same counts (count scale, filter, normalisation, scope).
+- **Lane:** one recipe for preparing the same counts for analysis, built from four choices: *normalise* (adjust each sample's counts for sequencing depth and composition, for example with DESeq2's variance-stabilising transform or TMM), *filter* (drop genes with too few reads), *rescale* (multiply every count by a factor, for example 0.5, to test whether the count scale matters), and *group* (prepare all samples together, or each chemical's samples on their own). DRGrid runs the whole analysis once per lane.
 - **TMM, VST:** two normalisations. TMM (trimmed mean of M-values) rescales libraries by composition; VST (variance-stabilising transform) from DESeq2 stabilises variance across the expression range.
-- **Shuffle null:** the same analysis after scrambling dose labels within plate. It shows how many hits chance gives in this design.
+- **Shuffle null:** DRGrid *scrambles* the dose labels among the libraries on each plate (the sample that got dose 30 is relabelled as dose 1, and so on), *reruns* the identical analysis and *counts* the responding gene sets again, hundreds of times. Because the doses are now random, those counts show how many "responses" chance alone gives in your design. Example: if the real data give 12 responding gene sets and the scrambled analyses usually give 0 to 2, chance does not explain the 12; if they often give 10 or more, 12 is unremarkable.
 - **Empirical p:** (1 + number of shuffles at least as extreme as the real data) / (number of shuffles + 1). It is never zero.
 - **Pass, borderline, fails:** a group's status in a lane against its own null, by the configured cuts.
 - **Adaptive shuffling:** stopping the shuffles early once the answer is clearly in one zone.
