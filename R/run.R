@@ -136,12 +136,8 @@ drg_run <- function(config_path, stage = "all", root = getwd()) {
     }
     st <- data.table::rbindlist(sc_out); W(st, "step_check"); R$step <- st
     pa <- data.table::rbindlist(pairs_all); W(pa, "step_check_pairs"); R$step_pairs <- pa
-    pp <- ggplot2::ggplot(pa[lane == names(lanes)[1]], ggplot2::aes(partner, rho, colour = partner)) + ggplot2::geom_jitter(width = 0.15, height = 0, alpha = 0.7) +
-      ggplot2::stat_summary(fun = stats::median, geom = "crossbar", width = 0.5, colour = "black") + ggplot2::facet_wrap(~vector) +
-      ggplot2::scale_colour_manual(values = c(`FALSE` = "#6b6b66", `TRUE` = "#b3261e"), guide = "none") +
-      ggplot2::scale_x_discrete(labels = c(`FALSE` = "other pairs", `TRUE` = "share controls")) +
-      ggplot2::labs(x = NULL, y = "Spearman correlation across gene sets", title = paste0("Step check (lane ", names(lanes)[1], "): do groups that share controls look alike?")) + drg_theme()
-    drg_save_plot(pp, file.path(fdir, "step_check"), "Each dot is a pair of groups. Red: pairs that share control libraries. If red dots sit higher for the step vectors but not for the gradient, the step comes from the shared controls.", 11, 4.5)
+    pp <- drg_plot_step_check(pa[lane == names(lanes)[1]], names(lanes)[1])
+    drg_save_plot(pp, file.path(fdir, "step_check"), "Each dot is a pair of groups. Red: pairs that share control libraries. If red dots sit higher for the step panels but not for the gradient panel, the step comes from the shared controls.", 10, 7)
   }
 
   # ---- rotation tests (optional cross-check) -------------------------------------

@@ -87,11 +87,28 @@ drg_plot_global <- function(gl) {
     ggplot2::labs(x = "lane", y = NULL, title = "Global gradient statistic: empirical p per group and lane") + drg_theme()
 }
 
+#' Step check figure: correlation between groups' vectors, pairs that share controls against pairs that do not.
+#' Panels use plain wording; the three steps come first and the treated-only gradient (no controls used) last.
+drg_plot_step_check <- function(pairs, lane) {
+  lev <- c("step_lowest", "step_lowest_group_min", "step_all_treated", "gradient_treated_only")
+  lab <- c(step_lowest = "Step: treated at each plate's lowest dose\nminus control",
+           step_lowest_group_min = "Step: treated at the group's overall lowest dose\nminus control",
+           step_all_treated = "Step: all treated libraries\nminus control",
+           gradient_treated_only = "Gradient: slope across treated doses\n(controls not used)")
+  d <- data.table::copy(pairs); d <- d[vector %in% lev]; d[, vector := factor(vector, levels = lev, labels = lab[lev])]
+  d[, partner := factor(as.character(partner), levels = c("FALSE", "TRUE"))]
+  ggplot2::ggplot(d, ggplot2::aes(partner, rho, colour = partner)) + ggplot2::geom_jitter(width = 0.15, height = 0, alpha = 0.7) +
+    ggplot2::stat_summary(fun = stats::median, geom = "crossbar", width = 0.5, colour = "black") + ggplot2::facet_wrap(~vector, nrow = 2) +
+    ggplot2::scale_colour_manual(values = c(`FALSE` = "#6b6b66", `TRUE` = "#b3261e"), guide = "none") +
+    ggplot2::scale_x_discrete(labels = c(`FALSE` = "do not share controls", `TRUE` = "share controls")) +
+    ggplot2::labs(x = NULL, y = "Spearman correlation across gene sets", title = paste0("Step check (lane ", lane, "): do groups that share controls look alike?")) + drg_theme()
+}
+
 drg_plot_step <- function(pairs, title) {
   ggplot2::ggplot(pairs, ggplot2::aes(partner, rho, colour = partner)) + ggplot2::geom_jitter(width = 0.15, height = 0, alpha = 0.7) +
     ggplot2::stat_summary(fun = stats::median, geom = "crossbar", width = 0.5, colour = "black") +
     ggplot2::scale_colour_manual(values = c(`FALSE` = "#6b6b66", `TRUE` = "#b3261e"), guide = "none") +
-    ggplot2::scale_x_discrete(labels = c(`FALSE` = "other pairs", `TRUE` = "share controls")) +
+    ggplot2::scale_x_discrete(labels = c(`FALSE` = "do not share controls", `TRUE` = "share controls")) +
     ggplot2::labs(x = NULL, y = "Spearman correlation across gene sets", title = title) + drg_theme()
 }
 
