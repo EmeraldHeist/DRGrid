@@ -20,6 +20,29 @@ These features (shared controls, plates, one solvent confounded with two chemica
 | Lanes | **V0** DESeq2 variance-stabilising transform after a low-count filter; **V1** same with counts halved; **V2** TMM normalisation with log2(CPM + 1); **V3** TMM on halved counts; **V4** each chemical processed alone |
 | Settings | [`config.yml`](config.yml): up to 1,000 within-plate dose shuffles per chemical and lane, fast engine, adaptive stopping, treated-only models, leave-one-plate-out checks, optional modules on |
 
+## How the data were processed, and what the lanes are
+A **lane** is one way of turning the raw counts into numbers that are then tested. The same experiment is run through several reasonable routes; a response that shows up in every route is not an artifact of one choice.
+
+**Steps every lane shares**
+1. **Filter and normalise** the counts (this is the step that differs between lanes, below). Normalising puts libraries on a comparable scale, because some were sequenced more deeply than others.
+2. **Score each gene set in each library.** Each of the 1,066 gene sets gets one score per library (GSVA, a summary of how active the set's genes are in that library).
+3. **Test for a dose trend.** For each chemical, limma tests whether each gene set's score changes with dose, with plate as a fixed effect. A gene set is a **hit** if its BH q-value is below 0.05.
+4. **Compare with a shuffle null.** Doses are shuffled within each plate (up to 1,000 times) and the same pipeline is rerun on each shuffle. The real hit count must beat what scrambled doses produce by chance, which gives the status pass, borderline or fails.
+
+**What differs between the five lanes**
+
+| Lane | What it does | What it tests |
+|---|---|---|
+| **V0** | Drops low-count genes, then applies the DESeq2 variance-stabilising transform (makes noise similar across low and high counts) | Baseline route |
+| **V1** | As V0, but the counts are halved first | Count scale: this matrix had about twice the counts of the study's own pipeline |
+| **V2** | Drops low-count genes, then TMM normalisation (a library-size correction) and log2(counts per million + 1) | A different normalisation family |
+| **V3** | As V2, but on halved counts | Normalisation and count scale together |
+| **V4** | Processes each chemical alone, with only its own libraries and controls, instead of all 294 together | Whether pooling chemicals shapes the result |
+
+So the lanes vary **normalisation** (V0/V1 against V2/V3), **count scale** (full against halved) and **pooled against per-chemical** processing (V4).
+
+**Two models are run in every lane.** *Treated-only* (primary) uses only exposed libraries and so measures the dose gradient. *Controls included* adds the control libraries and so can also pick up the control-to-treated step. A response green with controls but not treated-only is reflecting the control step, not a dose response.
+
 ## Getting the data (it is not in this repository)
 This repository does not contain the dataset's counts or gene sets: the data belong to its authors and are public, and the gene sets depend on databases whose licences vary (KEGG restricts redistribution). Two routes:
 
